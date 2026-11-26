@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:wallet/Box/boxWallet.dart';
-import 'package:wallet/ui/screens/modify_wallet_screen.dart'; // Add this import
+import 'package:wallet/ui/screens/modify_wallet_screen.dart';
+import 'package:wallet/ui/theme.dart';
+import 'package:wallet/ui/widgets/wallet_card_view.dart';
 
 class WalletScreen extends StatelessWidget {
   const WalletScreen({super.key, required this.index});
@@ -9,276 +13,275 @@ class WalletScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wallet = boxWallets.getAt(index);
-    String maskedCardNumber = '**** **** **** ****';
-    if (wallet.cardNumber != null && wallet.cardNumber.toString().length >= 4) {
-      String last4 = wallet.cardNumber.toString().substring(wallet.cardNumber.toString().length - 4);
-      maskedCardNumber = '**** **** **** $last4';
-    }
+    return ValueListenableBuilder(
+      valueListenable: boxWallets.listenable(),
+      builder: (context, Box<dynamic> box, _) {
+        // The card may have just been deleted while this page is popping.
+        if (index >= box.length) return const Scaffold();
+        final wallet = box.getAt(index);
+        final number = wallet.cardNumber.toString();
 
-    return Scaffold(
-      backgroundColor: Colors.grey[100],
-      appBar: AppBar(
-        title: Text(
-          wallet.cardNickname.toUpperCase(),
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(wallet.cardNickname),
+            actions: [
+              IconButton(
+                tooltip: 'Share card details',
+                icon: const Icon(Icons.share_outlined),
+                onPressed: () => _confirmShare(context, wallet),
+              ),
+              const SizedBox(width: 4),
+            ],
           ),
-        ),
-        backgroundColor: Colors.grey,
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.edit, color: Colors.white),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ModifyWalletScreen(index: index),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete, color: Colors.white),
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (BuildContext context) {
-                  return AlertDialog(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    title: const Text('Confirm Delete'),
-                    content: const Text('Are you sure you want to delete this card?'),
-                    actions: [
-                      TextButton(
-                        child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                      TextButton(
-                        child: const Text('Delete', style: TextStyle(color: Colors.red)),
-                        onPressed: () {
-                          boxWallets.deleteAt(index);
-                          Navigator.of(context).pop(); // Close dialog
-                          Navigator.of(context).pop(); // Return to home page
-                        },
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
-              Container(
-                height: 200,
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 24),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  gradient: LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    stops: [0.1, 0.4, 0.6, 0.9],
-                    colors: [
-                      Color(0xffF99D27).withOpacity(0.3),
-                      Color(0xffF99D27).withOpacity(0.4),
-                      Color(0xff005B75).withOpacity(0.6),
-                      Color(0xff005B75).withOpacity(0.9),
-                    ],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            wallet.cardNickname.toUpperCase(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const Icon(
-                            Icons.account_balance_wallet,
-                            color: Colors.white,
-                            size: 32,
-                          ),
-                        ],
-                      ),
-                      Text(
-                        wallet.cardNumber != null
-                            ? wallet.cardNumber.toString().replaceAllMapped(RegExp(r".{4}"), (match) => "${match.group(0)} ")
-                            : '',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          letterSpacing: 2.0,
-                          fontFamily: 'Courier',
-                        ),
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'CARD HOLDER',
-                                style: TextStyle(color: Colors.white70, fontSize: 12),
-                              ),
-                              Text(
-                                wallet.holderName?.toUpperCase() ?? 'JOHN DOE',
-                                style: const TextStyle(color: Colors.white, fontSize: 16),
-                              ),
-                            ],
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'EXPIRES',
-                                style: TextStyle(color: Colors.white70, fontSize: 12),
-                              ),
-                              Text(
-                                wallet.expiry ?? 'MM/YY',
-                                style: const TextStyle(color: Colors.white, fontSize: 16),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+              Hero(
+                tag: 'card-$index',
+                child: WalletCardView(
+                  nickname: wallet.cardNickname,
+                  cardNumber: number,
+                  holderName: wallet.holderName,
+                  expiry: wallet.expiry,
                 ),
               ),
+              const SizedBox(height: 28),
               Container(
-                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.white.withOpacity(0.8),
-                      offset: const Offset(-6.0, -6.0),
-                      blurRadius: 16.0,
-                    ),
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      offset: const Offset(6.0, 6.0),
-                      blurRadius: 16.0,
-                    ),
-                  ],
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
                   children: [
-                    _fieldWidget(
-                      'Card Number',
-                      wallet.cardNumber.toString(),
-                      wallet.cardNumber.toString(),
-                      context,
-                    ),
-                    const Divider(height: 24, thickness: 1, color: Colors.grey),
-                    _fieldWidget(
-                      'Card Holder',
-                      wallet.holderName.toUpperCase() ?? 'Not provided',
-                      wallet.holderName.toUpperCase() ?? 'Not provided',
-                      context,
-                    ),
-                    const Divider(height: 24, thickness: 1, color: Colors.grey),
-                    _fieldWidget(
-                      'Expiry Date',
-                      wallet.expiry ?? 'Not provided',
-                      wallet.expiry ?? 'Not provided',
-                      context,
-                    ),
-                    const Divider(height: 24, thickness: 1, color: Colors.grey),
-                    _fieldWidget(
-                      'CVV',
-                      wallet.cvv ?? 'Not provided',
-                      wallet.cvv ?? 'Not provided',
-                      context,
+                    _fieldWidget(context, 'Card number',
+                        number.replaceAllMapped(RegExp(r'.{4}'), (m) => '${m.group(0)} ').trim(), number),
+                    const Divider(indent: 18, endIndent: 18),
+                    _fieldWidget(context, 'Card holder', wallet.holderName.toUpperCase(), wallet.holderName),
+                    const Divider(indent: 18, endIndent: 18),
+                    Row(
+                      children: [
+                        Expanded(child: _fieldWidget(context, 'Expiry', wallet.expiry, wallet.expiry)),
+                        Container(width: 1, height: 44, color: AppColors.border),
+                        Expanded(child: _fieldWidget(context, 'CVV', wallet.cvv, wallet.cvv)),
+                      ],
                     ),
                   ],
                 ),
               ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      label: const Text('Edit'),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => ModifyWalletScreen(index: index)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      label: const Text('Delete'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.danger,
+                        side: BorderSide(color: AppColors.danger.withValues(alpha: 0.4)),
+                      ),
+                      onPressed: () => _confirmDelete(context),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
-        ),
+        );
+      },
+    );
+  }
+
+  /// Builds the plain-text message that is handed to the Android share sheet.
+  static String shareText(dynamic wallet, {required bool includeCvv}) {
+    final number = wallet.cardNumber.toString().replaceAllMapped(RegExp(r'.{4}'), (m) => '${m.group(0)} ').trim();
+    String line(String label, String value) => '$label: ${value.isNotEmpty ? value : 'Not provided'}';
+    return [
+      wallet.cardNickname,
+      line('Card number', number),
+      line('Card holder', wallet.holderName.toUpperCase()),
+      line('Expiry', wallet.expiry),
+      if (includeCvv) line('CVV', wallet.cvv),
+    ].join('\n');
+  }
+
+  void _confirmShare(BuildContext context, dynamic wallet) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      showDragHandle: true,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sheetContext) => _ShareSheet(
+        buildText: (includeCvv) => shareText(wallet, includeCvv: includeCvv),
+        subject: '${wallet.cardNickname} card details',
       ),
     );
   }
 
-  Widget _fieldWidget(String header, String data, String copyData, BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          flex: 3,
-          child: Text(
-            header,
-            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                  fontSize: 16,
-                  fontFamily: 'Roboto',
-                  fontWeight: FontWeight.w500,
-                  color: Colors.black87,
+  void _confirmDelete(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppColors.surface,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Delete card?'),
+          content: const Text('This card will be removed from this device. This can\'t be undone.'),
+          actions: [
+            TextButton(
+              child: const Text('Cancel', style: TextStyle(color: AppColors.muted)),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+            TextButton(
+              child: const Text('Delete', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+              onPressed: () {
+                Navigator.of(dialogContext).pop(); // Close dialog
+                Navigator.of(context).pop(); // Return to home page
+                boxWallets.deleteAt(index);
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _fieldWidget(BuildContext context, String header, String data, String copyData) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 14, 8, 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  header.toUpperCase(),
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                  ),
                 ),
-          ),
-        ),
-        Expanded(
-          flex: 4,
-          child: Text(
-            data.isNotEmpty ? data : 'Not provided',
-            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                  fontSize: data.isNotEmpty ? 18 : 14,
-                  fontFamily: 'Roboto',
-                  fontWeight: FontWeight.w400,
-                  color: data.isNotEmpty ? Colors.black87 : Colors.grey,
+                const SizedBox(height: 4),
+                Text(
+                  data.isNotEmpty ? data : 'Not provided',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: data.isNotEmpty ? AppColors.ink : AppColors.muted,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
+              ],
+            ),
           ),
-        ),
-        GestureDetector(
-          onTap: () {
-            Clipboard.setData(ClipboardData(text: copyData));
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: const Text('Copied to Clipboard'),
-                duration: const Duration(seconds: 1),
-                behavior: SnackBarBehavior.floating,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                backgroundColor: Colors.blue.withOpacity(0.9),
+          IconButton(
+            tooltip: 'Copy $header',
+            icon: const Icon(Icons.copy_rounded, size: 19, color: AppColors.muted),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: copyData));
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(
+                  content: Text('$header copied'),
+                  duration: const Duration(seconds: 1),
+                ));
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ShareSheet extends StatefulWidget {
+  const _ShareSheet({required this.buildText, required this.subject});
+
+  final String Function(bool includeCvv) buildText;
+  final String subject;
+
+  @override
+  State<_ShareSheet> createState() => _ShareSheetState();
+}
+
+class _ShareSheetState extends State<_ShareSheet> {
+  bool _includeCvv = true;
+
+  Future<void> _share() async {
+    final text = widget.buildText(_includeCvv);
+    Navigator.of(context).pop();
+    await SharePlus.instance.share(ShareParams(text: text, subject: widget.subject));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Share card details',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.ink),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Anyone who receives this can use your card. Only share it with people and apps you trust.',
+              style: TextStyle(fontSize: 14, color: AppColors.muted),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(AppTheme.radius),
+                border: Border.all(color: AppColors.border),
               ),
-            );
-          },
-          child: Icon(
-            Icons.copy,
-            color: Colors.grey[600],
-            size: 20,
-          ),
+              child: Text(
+                widget.buildText(_includeCvv),
+                style: const TextStyle(
+                  fontSize: 14,
+                  height: 1.5,
+                  color: AppColors.ink,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Include CVV', style: TextStyle(fontWeight: FontWeight.w600)),
+              value: _includeCvv,
+              onChanged: (v) => setState(() => _includeCvv = v),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              icon: const Icon(Icons.share_outlined, size: 20),
+              label: const Text('Share'),
+              onPressed: _share,
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

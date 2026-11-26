@@ -1,30 +1,41 @@
-// // This is a basic Flutter widget test.
-// //
-// // To perform an interaction with a widget in your test, use the WidgetTester
-// // utility in the flutter_test package. For example, you can send tap and scroll
-// // gestures. You can also use WidgetTester to find child widgets in the widget
-// // tree, read text, and verify that the values of widget properties are correct.
+import 'dart:convert';
+import 'dart:io';
 
-// import 'package:flutter/material.dart';
-// import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:wallet/hive_adapters/WalletAdapter.dart';
 
-// import 'package:wallet/main.dart';
+void main() {
+  late Directory dir;
 
-// void main() {
-//   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-//     // Build our app and trigger a frame.
-//     await tester.pumpWidget(MyApp());
+  setUpAll(() {
+    Hive.registerAdapter(WalletAdapterAdapter());
+  });
 
-//     // Verify that our counter starts at 0.
-//     expect(find.text('0'), findsOneWidget);
-//     expect(find.text('1'), findsNothing);
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('cardfold_test');
+    Hive.init(dir.path);
+  });
 
-//     // Tap the '+' icon and trigger a frame.
-//     await tester.tap(find.byIcon(Icons.add));
-//     await tester.pump();
+  tearDown(() async {
+    await Hive.close();
+    await dir.delete(recursive: true);
+  });
 
-//     // Verify that our counter has incremented.
-//     expect(find.text('0'), findsNothing);
-//     expect(find.text('1'), findsOneWidget);
-//   });
-// }
+  test('cards round-trip through an encrypted box and are not stored in plaintext', () async {
+    final cipher = HiveAesCipher(Hive.generateSecureKey());
+    final box = await Hive.openBox<WalletAdapter>('walletCards', encryptionCipher: cipher);
+    await box.put('key_Visa', WalletAdapter('Visa', 4111111111111111, 'JANE DOE', '12/29', '123'));
+    await box.close();
+
+    final reopened = await Hive.openBox<WalletAdapter>('walletCards', encryptionCipher: cipher);
+    final card = reopened.get('key_Visa')!;
+    expect(card.cardNumber, 4111111111111111);
+    expect(card.holderName, 'JANE DOE');
+    expect(card.cvv, '123');
+    await reopened.close();
+
+    final raw = await File('${dir.path}/walletcards.hive').readAsString(encoding: const Latin1Codec());
+    expect(raw.contains('JANE DOE'), isFalse);
+  });
+}

@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:wallet/Box/boxWallet.dart';
 import 'package:wallet/ui/screens/wallet_screen.dart';
-import 'package:lottie/lottie.dart';
+import 'package:wallet/ui/theme.dart';
+import 'package:wallet/ui/widgets/wallet_card_view.dart';
 
 class MyHomePage extends StatefulWidget {
-  MyHomePage({super.key, required this.title});
+  const MyHomePage({super.key, required this.title});
   final String title;
 
   @override
@@ -14,221 +15,108 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage> {
   void _navigateToAddwalletScreen() {
-    setState(() {
-      Navigator.pushNamed(context, '/add_wallet_screen');
-    });
+    Navigator.pushNamed(context, '/add_wallet_screen');
   }
-  // void _navigateToWalletScreen() {
-  //   setState(() {
-  //     Navigator.pushNamed(context, '/wallet_screen');
-  //   });
-  // }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor:Colors.grey[100],
-      appBar: AppBar(
-        title: Text(
-          widget.title,
-          style: const TextStyle(fontSize: 25),
-        ),
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Colors.grey,
-                Colors.blue,
+    return ValueListenableBuilder(
+      valueListenable: boxWallets.listenable(),
+      builder: (context, Box<dynamic> box, _) {
+        final count = box.length;
+
+        return Scaffold(
+          appBar: AppBar(
+            toolbarHeight: 72,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.title,
+                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5),
+                ),
+                if (count > 0)
+                  Text(
+                    '$count ${count == 1 ? 'card' : 'cards'} stored on this device',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.muted),
+                  ),
               ],
-              stops: [0.3, 1.0],
             ),
           ),
-        ),
-      ),
-      body: ValueListenableBuilder(
-        valueListenable: boxWallets.listenable(),
-        builder: (context, Box<dynamic> box, _) {
-          return boxWallets.length == 0 ? Center(child: _emptyListWidget()) : ListView.builder(
-            itemCount: boxWallets.length,
-            itemBuilder: (BuildContext context, int index) {
-              final wallet = boxWallets.getAt(index);
-              String maskedCardNumber = '**** **** **** ****';
-              if (wallet.cardNumber != null && (wallet.cardNumber).toString().length >= 4) {
-                String last4 = (wallet.cardNumber.toString()).substring(wallet.cardNumber.toString().length - 4);
-                maskedCardNumber = '**** **** **** $last4';
-              }
-              return GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => WalletScreen(index: index),
-                    ),
-                  );
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Container(
-                    height: 200,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      gradient: LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    stops: [0.1, 0.4, 0.6, 0.9],
-                    colors: [
-                      Color(0xffF99D27).withOpacity(0.3),
-                      Color(0xffF99D27).withOpacity(0.4),
-                      Color(0xff005B75).withOpacity(0.6),
-                      Color(0xff005B75).withOpacity(0.9),
-                    ],
-                  ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 1,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                wallet.cardNickname?.toUpperCase() ?? 'CARD',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const Icon(
-                                Icons.account_balance_wallet,
-                                color: Colors.white,
-                                size: 32,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          Text(
-                            maskedCardNumber,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              letterSpacing: 2.0,
-                              fontFamily: 'Courier', // Monospaced for card number look
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'CARD HOLDER',
-                                    style: TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  Text(
-                                    wallet.holderName?.toUpperCase() ?? 'JOHN DOE',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'EXPIRES',
-                                    style: TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  Text(
-                                    wallet.expiry ?? 'MM/YY',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
+          body: count == 0
+              ? _emptyListWidget()
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                  itemCount: count,
+                  separatorBuilder: (_, __) => const SizedBox(height: 18),
+                  itemBuilder: (BuildContext context, int index) {
+                    final wallet = box.getAt(index);
+                    return GestureDetector(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => WalletScreen(index: index)),
                       ),
-                    ),
-                  ),
+                      child: Hero(
+                        tag: 'card-$index',
+                        child: WalletCardView(
+                          nickname: wallet.cardNickname,
+                          cardNumber: wallet.cardNumber.toString(),
+                          holderName: wallet.holderName,
+                          expiry: wallet.expiry,
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          );
-        },
-      ),
-
-      floatingActionButton: FloatingActionButton(
-        onPressed: _navigateToAddwalletScreen,
-        tooltip: 'Add Wallet',
-        child: const Icon(Icons.add),
-      ),
+          floatingActionButton: count == 0
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: _navigateToAddwalletScreen,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add card', style: TextStyle(fontWeight: FontWeight.w600)),
+                ),
+        );
+      },
     );
   }
 
   Widget _emptyListWidget() {
-  return SingleChildScrollView(
-    child: Center(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 100.0),
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(32, 0, 32, 80),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset(
-              'lib/assets/animations/emptyW.gif', // Replace with your GIF file path
-              width: 200,
-              height: 200,
-              fit: BoxFit.contain, // Ensures the GIF fits within the dimensions
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Your wallet is empty.',
-              style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                    fontFamily: 'roboto',
-                    fontSize: 16,
-                  ),
-            ),
-            const SizedBox(height: 10),
-            GestureDetector(
-              onTap: () {
-                _navigateToAddwalletScreen();
-              },
-              child: Text(
-                'Click on the + button to add a new card!',
-                style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                      fontFamily: 'roboto',
-                      fontSize: 14,
-                      color: Colors.grey,
-                    ),
+            Container(
+              width: 112,
+              height: 112,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.teal.withValues(alpha: 0.08),
               ),
+              child: const Icon(Icons.credit_card_rounded, size: 52, color: AppColors.teal),
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              'No cards yet',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.ink),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Add your first card to keep its details safe and handy on this device.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.muted),
+            ),
+            const SizedBox(height: 28),
+            FilledButton.icon(
+              onPressed: _navigateToAddwalletScreen,
+              icon: const Icon(Icons.add),
+              label: const Text('Add a card'),
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 28)),
             ),
           ],
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
